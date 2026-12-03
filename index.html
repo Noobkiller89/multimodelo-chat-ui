@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multimodelo — IA gratis</title>
+<style>
+:root{--o:#ff7a00;--bg:#14161a;--p:#1e2128;--t:#e9e9ea;--m:#9aa0a6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--t);display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--p);border-bottom:2px solid var(--o)}
+header b{color:var(--o)}select,button,textarea{font:inherit;color:var(--t);background:#2a2e37;border:1px solid #3a3f4a;border-radius:8px}
+select{padding:6px;max-width:55vw}button{padding:8px 14px;cursor:pointer}button.pri{background:var(--o);border-color:var(--o);color:#111;font-weight:600}
+#log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:80%;padding:10px 12px;border-radius:10px;white-space:pre-wrap}.yo{align-self:flex-end;background:#3a2a17}.ia{align-self:flex-start;background:var(--p)}
+.meta{font-size:12px;color:var(--m);margin-top:4px}form{display:flex;gap:8px;padding:10px 14px;background:var(--p)}textarea{flex:1;padding:8px;resize:none;height:60px}
+</style></head><body>
+<header><b>Multimodelo</b><select id="mod"></select><button id="nuevo" type="button">Nueva</button><span id="est" class="meta"></span></header>
+<div id="log"></div>
+<form id="f"><textarea id="txt" placeholder="Escribe y presiona Enter (Shift+Enter = nueva línea)"></textarea><button class="pri">Enviar</button></form>
+<script>
+const $=id=>document.getElementById(id);let hist=[];
+fetch('/api/tags').then(r=>r.json()).then(j=>{const s=$('mod');for(const m of j.models){const o=document.createElement('option');o.value=o.textContent=m.name;s.appendChild(o)}
+ s.value=localStorage.mm_mod||'auto';$('est').textContent=j.models.length+' modelos'});
+$('mod').onchange=e=>localStorage.mm_mod=e.target.value;
+$('nuevo').onclick=()=>{hist=[];$('log').innerHTML=''};
+const pinta=(t,c,meta)=>{const d=document.createElement('div');d.className='msg '+c;d.textContent=t;if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m)}$('log').appendChild(d);$('log').scrollTop=1e9;return d};
+$('txt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('f').requestSubmit()}};
+$('f').onsubmit=async e=>{e.preventDefault();const t=$('txt').value.trim();if(!t)return;$('txt').value='';pinta(t,'yo');hist.push({role:'user',content:t});
+ const w=pinta('…','ia');const t0=Date.now();
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:$('mod').value,messages:hist,stream:false})});const j=await r.json();
+  if(j.error)throw new Error(j.error);const c=j.message.content;hist.push({role:'assistant',content:c});w.remove();pinta(c,'ia',(j.usado||$('mod').value)+' · '+((Date.now()-t0)/1000).toFixed(1)+' s')}
+ catch(x){w.textContent='Error: '+x.message}};
+</script></body></html>
